@@ -459,6 +459,26 @@
     .lightbox-btn:hover { background: var(--blu-scuro); }
     .lightbox-btn.oro { background: var(--oro); color: #1a1f2e; }
     .lightbox-btn.oro:hover { background: var(--oro-hover); }
+    .lightbox-nav {
+      position: absolute;
+      top: 50%; transform: translateY(-50%);
+      background: rgba(255,255,255,.15);
+      border: none; color: #fff;
+      border-radius: 50%; width: 48px; height: 48px;
+      font-size: 1.8rem; cursor: pointer; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .2s;
+      z-index: 10;
+    }
+    .lightbox-nav:hover { background: rgba(255,255,255,.3); }
+    .lightbox-prev { left: 16px; }
+    .lightbox-next { right: 16px; }
+    .lightbox-info { display: flex; gap: 10px; align-items: center; }
+    @media (max-width: 600px) {
+      .lightbox-nav { width: 36px; height: 36px; font-size: 1.3rem; }
+      .lightbox-prev { left: 8px; }
+      .lightbox-next { right: 8px; }
+    }
 
     /* TOAST */
     .toast {
@@ -601,10 +621,13 @@
 <!-- LIGHTBOX -->
 <div class="lightbox" id="lightbox" onclick="chiudiLightbox(event)">
   <button class="lightbox-close" onclick="chiudiLightbox()">×</button>
+  <button class="lightbox-nav lightbox-prev" onclick="navLightbox(-1)">‹</button>
   <img id="lightbox-img" src="" alt="">
+  <button class="lightbox-nav lightbox-next" onclick="navLightbox(1)">›</button>
   <div class="lightbox-info">
+    <span id="lightbox-counter" style="color:rgba(255,255,255,.6);font-size:.85rem;align-self:center"></span>
     <button class="lightbox-btn oro" id="lightbox-acquista" onclick="acquistaLightbox()">
-      + Aggiungi al carrello
+      🛒 Aggiungi al carrello — € 2,00
     </button>
   </div>
 </div>
@@ -659,14 +682,14 @@
     g.innerHTML = foto.map((f, i) => `
       <div class="foto-card ${carrello.has(f.id) ? 'selezionata' : ''}"
            id="card-${f.id}"
-           onclick="toggleFoto('${f.id}')"
-           ondblclick="apriLightbox(event, '${f.id}')">
+           onclick="apriLightbox(event, '${f.id}')">
         <span class="foto-num">${String(i+1).padStart(2,'0')}</span>
         ${f.anteprima_url
           ? `<img class="foto-thumb" src="${f.anteprima_url}" alt="Foto ${i+1}" loading="lazy">`
           : `<div class="foto-thumb-placeholder"></div>`}
         <div class="foto-overlay">
           <span class="foto-prezzo">€ ${Number(f.prezzo).toFixed(2).replace('.',',')}</span>
+          <span style="margin-left:auto;font-size:.75rem;color:rgba(255,255,255,.8)">🔍 Vedi intera</span>
         </div>
         <div class="check-icon">
           <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
@@ -802,21 +825,27 @@
 
   // ---- LIGHTBOX ----
   window.apriLightbox = function(e, id) {
-    e.stopPropagation();
     lightboxFotoId = id;
     const f = foto.find(x => x.id === id);
     if (!f || !f.anteprima_url) return;
     document.getElementById('lightbox-img').src = f.anteprima_url;
-    const btnAcq = document.getElementById('lightbox-acquista');
-    if (carrello.has(id)) {
-      btnAcq.textContent = '✓ Nel carrello';
-      btnAcq.classList.remove('oro');
-    } else {
-      btnAcq.textContent = '+ Aggiungi al carrello';
-      btnAcq.classList.add('oro');
-    }
+    const idx = foto.findIndex(x => x.id === id);
+    document.getElementById('lightbox-counter').textContent = `${idx+1} / ${foto.length}`;
+    aggiornaLightboxBtn();
     document.getElementById('lightbox').classList.add('aperto');
   };
+
+  function aggiornaLightboxBtn() {
+    const inCarrello = carrello.has(lightboxFotoId);
+    const btnAcq = document.getElementById('lightbox-acquista');
+    if (inCarrello) {
+      btnAcq.textContent = '✓ Nel carrello — Rimuovi';
+      btnAcq.classList.remove('oro');
+    } else {
+      btnAcq.textContent = '🛒 Aggiungi al carrello — € 2,00';
+      btnAcq.classList.add('oro');
+    }
+  }
 
   window.chiudiLightbox = function(e) {
     if (e && e.target !== document.getElementById('lightbox') && e.target !== document.querySelector('.lightbox-close')) return;
@@ -827,9 +856,26 @@
   window.acquistaLightbox = function() {
     if (!lightboxFotoId) return;
     toggleFoto(lightboxFotoId);
-    document.getElementById('lightbox').classList.remove('aperto');
-    lightboxFotoId = null;
+    aggiornaLightboxBtn();
   };
+
+  window.navLightbox = function(dir) {
+    const idx = foto.findIndex(f => f.id === lightboxFotoId);
+    if (idx === -1) return;
+    const nuovoIdx = (idx + dir + foto.length) % foto.length;
+    lightboxFotoId = foto[nuovoIdx].id;
+    document.getElementById('lightbox-img').src = foto[nuovoIdx].anteprima_url || '';
+    document.getElementById('lightbox-counter').textContent = `${nuovoIdx+1} / ${foto.length}`;
+    aggiornaLightboxBtn();
+  };
+
+  // Navigazione con tasti freccia
+  document.addEventListener('keydown', e => {
+    if (!document.getElementById('lightbox').classList.contains('aperto')) return;
+    if (e.key === 'ArrowRight') navLightbox(1);
+    if (e.key === 'ArrowLeft') navLightbox(-1);
+    if (e.key === 'Escape') { document.getElementById('lightbox').classList.remove('aperto'); lightboxFotoId = null; }
+  });
 
   // ---- SUCCESSO ----
   function mostraPaginaSuccesso(email) {
