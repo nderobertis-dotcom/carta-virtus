@@ -167,6 +167,15 @@
       </div>
     </div>
 
+    <div class="table-wrap" style="margin-bottom:20px">
+      <div class="table-head">
+        <h2>📸 Foto vendute</h2>
+      </div>
+      <div id="riepilogo-foto" style="padding:0 24px">
+        <div class="loading">Caricamento...</div>
+      </div>
+    </div>
+
     <div class="table-wrap">
       <div class="table-head">
         <h2>Ordini</h2>
@@ -251,6 +260,26 @@
       document.getElementById('kpi-foto').textContent = totFoto;
       document.getElementById('kpi-incasso').textContent = `€ ${incasso.toFixed(2)}`;
       document.getElementById('kpi-pending').textContent = pending.length;
+
+      // Riepilogo foto vendute
+      const conteggioFoto = {};
+      completati.forEach(r => {
+        (r.foto_ids || []).forEach(id => {
+          const nome = fotoMap[id] || id;
+          conteggioFoto[nome] = (conteggioFoto[nome] || 0) + 1;
+        });
+      });
+      const fotoOrdinate = Object.entries(conteggioFoto).sort((a,b) => b[1] - a[1]);
+      if (fotoOrdinate.length) {
+        const righe = fotoOrdinate.map(([nome, cnt]) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+            <span style="font-size:.9rem">${nome}</span>
+            <span style="font-weight:700;color:var(--blu);font-family:'Barlow Condensed',sans-serif;font-size:1.1rem">${cnt}×</span>
+          </div>`).join('');
+        document.getElementById('riepilogo-foto').innerHTML = righe;
+      } else {
+        document.getElementById('riepilogo-foto').innerHTML = '<div class="empty" style="padding:24px">Nessuna foto venduta ancora.</div>';
+      }
 
       if (!data.length) {
         document.getElementById('table-body').innerHTML = '<div class="empty">Nessun ordine ancora.</div>';
