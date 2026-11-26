@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Galleria Foto — Virtus Molfetta</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#003893">
+  <link rel="apple-touch-icon" href="icon-192x192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <style>
+    :root {
+      --blu:       #003893;
+      --blu-scuro: #002570;
+      --oro:       #F5B800;
+      --oro-hover: #d9a200;
+      --bg:        #f4f6fb;
+      --card-bg:   #ffffff;
+      --testo:     #1a1f2e;
+      --testo-2:   #5a6274;
+      --bordo:     #e2e8f0;
+      --sel-ring:  #003893;
+      --success:   #16a34a;
+      --shadow:    0 2px 8px rgba(0,0,0,.08);
+      --shadow-hover: 0 6px 20px rgba(0,56,147,.18);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg:        #0f1623;
+        --card-bg:   #1a2236;
+        --testo:     #e8edf5;
+        --testo-2:   #8899b4;
+        --bordo:     #2a3550;
+        --shadow:    0 2px 8px rgba(0,0,0,.3);
+        --shadow-hover: 0 6px 20px rgba(0,56,147,.4);
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg:        #0f1623;
+      --card-bg:   #1a2236;
+      --testo:     #e8edf5;
+      --testo-2:   #8899b4;
+      --bordo:     #2a3550;
+      --shadow:    0 2px 8px rgba(0,0,0,.3);
+      --shadow-hover: 0 6px 20px rgba(0,56,147,.4);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--testo);
+      min-height: 100vh;
+    }
+
+    /* HEADER */
+    header {
+      background: var(--blu);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 12px rgba(0,0,0,.2);
+    }
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header-brand img {
+      height: 40px;
+      width: 40px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+    .header-brand .titolo {
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .header-brand .sottotitolo {
+      color: rgba(255,255,255,.65);
+      font-size: .78rem;
+    }
+    .carrello-btn {
+      background: var(--oro);
+      color: #1a1f2e;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-weight: 700;
+      font-size: .9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background .2s, transform .15s;
+      position: relative;
+    }
+    .carrello-btn:hover { background: var(--oro-hover); transform: translateY(-1px); }
+    .carrello-btn .badge {
+      background: var(--blu);
+      color: #fff;
+      border-radius: 50%;
+      width: 20px; height: 20px;
+      font-size: .72rem;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700;
+    }
+
+    /* HERO */
+    .hero {
+      background: linear-gradient(135deg, var(--blu-scuro) 0%, var(--blu) 60%, #1a4fa8 100%);
+      color: #fff;
+      padding: 48px 24px 40px;
+      text-align: center;
+    }
+    .hero h1 { font-size: 1.9rem; font-weight: 700; margin-bottom: 10px; text-wrap: balance; }
+    .hero p { color: rgba(255,255,255,.75); font-size: 1rem; max-width: 520px; margin: 0 auto 20px; }
+    .hero .info-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,.12);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: .85rem;
+      color: rgba(255,255,255,.9);
+    }
+    .hero .info-strip span { color: var(--oro); font-weight: 700; }
+
+    /* TOOLBAR */
+    .toolbar {
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 1px solid var(--bordo);
+    }
+    .toolbar .contatore { font-size: .9rem; color: var(--testo-2); }
+    .toolbar .contatore strong { color: var(--testo); }
+    .btn-seleziona-tutto {
+      background: none;
+      border: 1px solid var(--bordo);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: .85rem;
+      color: var(--testo-2);
+      cursor: pointer;
+      transition: border-color .2s, color .2s;
+    }
+    .btn-seleziona-tutto:hover { border-color: var(--blu); color: var(--blu); }
+
+    /* GRIGLIA FOTO */
+    .griglia {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+      padding: 24px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .foto-card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      position: relative;
+      transition: box-shadow .2s, transform .2s;
+      border: 2px solid transparent;
+      user-select: none;
+    }
+    .foto-card:hover { box-shadow: var(--shadow-hover); transform: translateY(-2px); }
+    .foto-card.selezionata {
+      border-color: var(--sel-ring);
+      box-shadow: 0 0 0 3px rgba(0,56,147,.25), var(--shadow-hover);
+    }
+
+    .foto-thumb {
+      width: 100%;
+      aspect-ratio: 4/3;
+      object-fit: cover;
+      display: block;
+      background: var(--bordo);
+    }
+    .foto-thumb-placeholder {
+      width: 100%;
+      aspect-ratio: 4/3;
+      background: linear-gradient(135deg, var(--bordo) 25%, var(--bg) 50%, var(--bordo) 75%);
+      background-size: 200% 200%;
+      animation: shimmer 1.4s infinite;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .foto-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0,0,0,.55) 0%, transparent 50%);
+      opacity: 0;
+      transition: opacity .2s;
+      display: flex;
+      align-items: flex-end;
+      padding: 12px;
+    }
+    .foto-card:hover .foto-overlay,
+    .foto-card.selezionata .foto-overlay { opacity: 1; }
+
+    .foto-prezzo {
+      background: var(--oro);
+      color: #1a1f2e;
+      font-weight: 700;
+      font-size: .85rem;
+      border-radius: 6px;
+      padding: 3px 9px;
+    }
+
+    .check-icon {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 28px; height: 28px;
+      background: var(--blu);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0;
+      transform: scale(.6);
+      transition: opacity .2s, transform .2s;
+    }
+    .check-icon svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2.5; }
+    .foto-card.selezionata .check-icon { opacity: 1; transform: scale(1); }
+
+    .foto-num {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(0,0,0,.45);
+      color: #fff;
+      font-size: .72rem;
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-weight: 600;
+    }
+
+    /* STATO VUOTO / CARICAMENTO */
+    .stato-msg {
+      text-align: center;
+      padding: 80px 24px;
+      color: var(--testo-2);
+    }
+    .stato-msg .icon { font-size: 3rem; margin-bottom: 16px; }
+    .stato-msg h2 { font-size: 1.2rem; margin-bottom: 8px; color: var(--testo); }
+
+    /* PANNELLO CARRELLO */
+    .overlay-bg {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.45);
+      z-index: 200;
+      display: none;
+      opacity: 0;
+      transition: opacity .25s;
+    }
+    .overlay-bg.aperto { display: block; opacity: 1; }
+
+    .pannello-carrello {
+      position: fixed;
+      right: 0; top: 0; bottom: 0;
+      width: min(420px, 100vw);
+      background: var(--card-bg);
+      z-index: 201;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform .3s cubic-bezier(.4,0,.2,1);
+      box-shadow: -4px 0 24px rgba(0,0,0,.15);
+    }
+    .pannello-carrello.aperto { transform: translateX(0); }
+
+    .pannello-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--bordo);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pannello-header h2 { font-size: 1.1rem; font-weight: 700; }
+    .chiudi-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--testo-2); font-size: 1.5rem; line-height: 1;
+      padding: 4px;
+      border-radius: 6px;
+      transition: color .15s;
+    }
+    .chiudi-btn:hover { color: var(--testo); }
+
+    .lista-carrello {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .item-carrello {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--bordo);
+    }
+    .item-carrello img {
+      width: 56px; height: 42px;
+      object-fit: cover;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .item-info { flex: 1; min-width: 0; }
+    .item-info .nome { font-size: .85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-info .prezzo { font-size: .8rem; color: var(--testo-2); }
+    .rimuovi-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--testo-2); font-size: 1.1rem;
+      padding: 4px 6px;
+      border-radius: 6px;
+      transition: color .15s, background .15s;
+      flex-shrink: 0;
+    }
+    .rimuovi-btn:hover { color: #dc2626; background: rgba(220,38,38,.08); }
+
+    .carrello-vuoto {
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--testo-2);
+    }
+    .carrello-vuoto .icon { font-size: 2.5rem; margin-bottom: 12px; }
+
+    .pannello-footer {
+      padding: 20px 24px;
+      border-top: 1px solid var(--bordo);
+    }
+    .riepilogo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .riepilogo .label { color: var(--testo-2); font-size: .9rem; }
+    .riepilogo .totale { font-size: 1.4rem; font-weight: 700; color: var(--blu); }
+
+    /* form email */
+    .form-email { margin-bottom: 16px; }
+    .form-email label {
+      display: block;
+      font-size: .82rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--testo-2);
+    }
+    .form-email input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--bordo);
+      border-radius: 8px;
+      font-size: .9rem;
+      background: var(--bg);
+      color: var(--testo);
+      outline: none;
+      transition: border-color .2s;
+    }
+    .form-email input:focus { border-color: var(--blu); }
+
+    .btn-checkout {
+      width: 100%;
+      background: var(--blu);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .2s, transform .15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-checkout:hover:not(:disabled) { background: var(--blu-scuro); transform: translateY(-1px); }
+    .btn-checkout:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+
+    .note-stripe {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 10px;
+      font-size: .75rem;
+      color: var(--testo-2);
+    }
+
+    /* LIGHTBOX */
+    .lightbox {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.92);
+      z-index: 300;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .lightbox.aperto { display: flex; }
+    .lightbox img {
+      max-width: 100%; max-height: 85vh;
+      border-radius: 8px;
+      box-shadow: 0 8px 40px rgba(0,0,0,.6);
+    }
+    .lightbox-close {
+      position: absolute; top: 20px; right: 20px;
+      background: rgba(255,255,255,.15);
+      border: none; color: #fff;
+      border-radius: 50%; width: 40px; height: 40px;
+      font-size: 1.3rem; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .2s;
+    }
+    .lightbox-close:hover { background: rgba(255,255,255,.3); }
+    .lightbox-info {
+      position: absolute; bottom: 20px;
+      left: 50%; transform: translateX(-50%);
+      display: flex; gap: 10px;
+    }
+    .lightbox-btn {
+      background: var(--blu);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: .9rem;
+      transition: background .2s;
+    }
+    .lightbox-btn:hover { background: var(--blu-scuro); }
+    .lightbox-btn.oro { background: var(--oro); color: #1a1f2e; }
+    .lightbox-btn.oro:hover { background: var(--oro-hover); }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1a2236;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: .9rem;
+      font-weight: 500;
+      z-index: 400;
+      transition: transform .3s cubic-bezier(.4,0,.2,1);
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(0,0,0,.3);
+    }
+    .toast.visibile { transform: translateX(-50%) translateY(0); }
+
+    /* PAGINA SUCCESSO */
+    .pagina-successo {
+      display: none;
+      text-align: center;
+      padding: 80px 24px;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+    .pagina-successo.visibile { display: block; }
+    .pagina-successo .icona-ok {
+      width: 72px; height: 72px;
+      background: var(--success);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 24px;
+    }
+    .pagina-successo h2 { font-size: 1.5rem; margin-bottom: 12px; }
+    .pagina-successo p { color: var(--testo-2); margin-bottom: 8px; }
+
+    @media (max-width: 600px) {
+      .griglia { grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 12px; }
+      .hero h1 { font-size: 1.4rem; }
+      .hero { padding: 32px 16px 28px; }
+      .toolbar { padding: 12px 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-brand">
+    <img src="icon-192x192.png" alt="Virtus">
+    <div>
+      <div class="titolo">Virtus Molfetta</div>
+      <div class="sottotitolo">Galleria Fotografica</div>
+    </div>
+  </div>
+  <button class="carrello-btn" onclick="apriCarrello()">
+    🛒 Carrello
+    <span class="badge" id="badge-count">0</span>
+  </button>
+</header>
+
+<!-- HERO -->
+<div class="hero" id="hero-section">
+  <h1>📸 Le foto della partita</h1>
+  <p>Scegli le tue foto preferite, acquistale e ricevile ad alta risoluzione via email — senza watermark.</p>
+  <div class="info-strip">
+    <span>2,00€</span> per foto · Download immediato via email · Alta risoluzione
+  </div>
+</div>
+
+<!-- TOOLBAR -->
+<div class="toolbar" id="toolbar-section">
+  <div class="contatore">
+    <strong id="n-foto">—</strong> foto disponibili ·
+    <strong id="n-sel">0</strong> selezionate
+  </div>
+  <button class="btn-seleziona-tutto" onclick="selezionaTutto()">Seleziona tutto</button>
+</div>
+
+<!-- GRIGLIA -->
+<div class="griglia" id="griglia"></div>
+
+<!-- STATO VUOTO -->
+<div class="stato-msg" id="stato-msg" style="display:none">
+  <div class="icon">📷</div>
+  <h2>Nessuna foto disponibile</h2>
+  <p>Le foto saranno disponibili a breve.</p>
+</div>
+
+<!-- PAGINA SUCCESSO -->
+<div class="pagina-successo" id="pagina-successo">
+  <div class="icona-ok">
+    <svg width="36" height="36" fill="none" stroke="#fff" stroke-width="3" viewBox="0 0 24 24">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+  </div>
+  <h2>Acquisto completato! 🎉</h2>
+  <p>Riceverai le tue foto via email entro pochi minuti.</p>
+  <p id="email-successo" style="font-weight:600;"></p>
+  <p style="margin-top:16px;font-size:.85rem;">I link di download sono validi per 48 ore.</p>
+</div>
+
+<!-- OVERLAY CARRELLO -->
+<div class="overlay-bg" id="overlay-bg" onclick="chiudiCarrello()"></div>
+
+<!-- PANNELLO CARRELLO -->
+<div class="pannello-carrello" id="pannello-carrello">
+  <div class="pannello-header">
+    <h2>🛒 Il tuo carrello</h2>
+    <button class="chiudi-btn" onclick="chiudiCarrello()">×</button>
+  </div>
+
+  <div class="lista-carrello" id="lista-carrello">
+    <div class="carrello-vuoto">
+      <div class="icon">🖼️</div>
+      <p>Nessuna foto selezionata.<br>Clicca sulle foto per aggiungerle.</p>
+    </div>
+  </div>
+
+  <div class="pannello-footer">
+    <div class="riepilogo">
+      <span class="label">Totale (<span id="n-foto-carrello">0</span> foto)</span>
+      <span class="totale" id="totale-carrello">€ 0,00</span>
+    </div>
+    <div class="form-email">
+      <label for="email-input">📧 La tua email (per ricevere i link)</label>
+      <input type="email" id="email-input" placeholder="nome@esempio.it" autocomplete="email">
+    </div>
+    <button class="btn-checkout" id="btn-checkout" onclick="avviaCheckout()" disabled>
+      🔒 Paga con carta
+    </button>
+    <div class="note-stripe">
+      🔒 Pagamento sicuro via <strong>Stripe</strong>
+    </div>
+  </div>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox" onclick="chiudiLightbox(event)">
+  <button class="lightbox-close" onclick="chiudiLightbox()">×</button>
+  <img id="lightbox-img" src="" alt="">
+  <div class="lightbox-info">
+    <button class="lightbox-btn oro" id="lightbox-acquista" onclick="acquistaLightbox()">
+      + Aggiungi al carrello
+    </button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script type="module">
+  const SUPABASE_URL  = 'https://brwkwlyxkptzmkzkvava.supabase.co';
+  const SUPABASE_KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJyd2t3bHl4a3B0em1remt2YXZhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg1MzE3NTAsImV4cCI6MjA5NDEwNzc1MH0.uurMQj0b4X_C0ouyXkpoZ9XiCIsqUwEArSf1sNPctxI';
+  const PREZZO_UNITARIO = 2.00;
+
+  const sb = (path, opts = {}) =>
+    fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json',
+        ...opts.headers
+      },
+      ...opts
+    }).then(r => r.json());
+
+  let foto = [];          // tutte le foto
+  let carrello = new Set(); // id foto selezionate
+  let lightboxFotoId = null;
+
+  // ---- INIT ----
+  async function init() {
+    // Check pagamento completato (redirect da Stripe)
+    const params = new URLSearchParams(location.search);
+    if (params.get('success') === '1') {
+      mostraPaginaSuccesso(params.get('email') || '');
+      return;
+    }
+
+    await caricaFoto();
+  }
+
+  async function caricaFoto() {
+    const dati = await sb('foto_galleria?select=*&attiva=eq.true&order=ordine.asc,created_at.asc');
+    foto = Array.isArray(dati) ? dati : [];
+    renderGriglia();
+    document.getElementById('n-foto').textContent = foto.length;
+    document.getElementById('stato-msg').style.display = foto.length === 0 ? 'block' : 'none';
+  }
+
+  function renderGriglia() {
+    const g = document.getElementById('griglia');
+    if (foto.length === 0) { g.innerHTML = ''; return; }
+
+    g.innerHTML = foto.map((f, i) => `
+      <div class="foto-card ${carrello.has(f.id) ? 'selezionata' : ''}"
+           id="card-${f.id}"
+           onclick="toggleFoto('${f.id}')"
+           ondblclick="apriLightbox(event, '${f.id}')">
+        <span class="foto-num">${String(i+1).padStart(2,'0')}</span>
+        ${f.anteprima_url
+          ? `<img class="foto-thumb" src="${f.anteprima_url}" alt="Foto ${i+1}" loading="lazy">`
+          : `<div class="foto-thumb-placeholder"></div>`}
+        <div class="foto-overlay">
+          <span class="foto-prezzo">€ ${Number(f.prezzo).toFixed(2).replace('.',',')}</span>
+        </div>
+        <div class="check-icon">
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ---- SELEZIONE ----
+  window.toggleFoto = function(id) {
+    if (carrello.has(id)) {
+      carrello.delete(id);
+    } else {
+      carrello.add(id);
+      mostraToast('✓ Foto aggiunta al carrello');
+    }
+    aggiornaCard(id);
+    aggiornaContatori();
+  };
+
+  function aggiornaCard(id) {
+    const card = document.getElementById(`card-${id}`);
+    if (!card) return;
+    card.classList.toggle('selezionata', carrello.has(id));
+  }
+
+  window.selezionaTutto = function() {
+    const tutteSelezionate = foto.every(f => carrello.has(f.id));
+    if (tutteSelezionate) {
+      carrello.clear();
+    } else {
+      foto.forEach(f => carrello.add(f.id));
+    }
+    renderGriglia();
+    aggiornaContatori();
+  };
+
+  function aggiornaContatori() {
+    const n = carrello.size;
+    document.getElementById('n-sel').textContent = n;
+    document.getElementById('badge-count').textContent = n;
+    document.getElementById('btn-checkout').disabled = n === 0;
+    aggiornaCarrello();
+  }
+
+  // ---- CARRELLO ----
+  function aggiornaCarrello() {
+    const n = carrello.size;
+    const totale = n * PREZZO_UNITARIO;
+    document.getElementById('n-foto-carrello').textContent = n;
+    document.getElementById('totale-carrello').textContent =
+      '€ ' + totale.toFixed(2).replace('.', ',');
+
+    const lista = document.getElementById('lista-carrello');
+    if (n === 0) {
+      lista.innerHTML = `<div class="carrello-vuoto"><div class="icon">🖼️</div><p>Nessuna foto selezionata.<br>Clicca sulle foto per aggiungerle.</p></div>`;
+      return;
+    }
+
+    const fotoSel = foto.filter(f => carrello.has(f.id));
+    lista.innerHTML = fotoSel.map((f, i) => `
+      <div class="item-carrello">
+        ${f.anteprima_url
+          ? `<img src="${f.anteprima_url}" alt="Foto">`
+          : `<div style="width:56px;height:42px;background:var(--bordo);border-radius:6px;"></div>`}
+        <div class="item-info">
+          <div class="nome">Foto ${String(foto.indexOf(f)+1).padStart(2,'0')}</div>
+          <div class="prezzo">€ ${Number(f.prezzo).toFixed(2).replace('.',',')}</div>
+        </div>
+        <button class="rimuovi-btn" onclick="rimuoviFoto('${f.id}')">×</button>
+      </div>
+    `).join('');
+  }
+
+  window.rimuoviFoto = function(id) {
+    carrello.delete(id);
+    aggiornaCard(id);
+    aggiornaContatori();
+  };
+
+  window.apriCarrello = function() {
+    document.getElementById('overlay-bg').classList.add('aperto');
+    document.getElementById('pannello-carrello').classList.add('aperto');
+  };
+
+  window.chiudiCarrello = function() {
+    document.getElementById('overlay-bg').classList.remove('aperto');
+    document.getElementById('pannello-carrello').classList.remove('aperto');
+  };
+
+  // ---- CHECKOUT ----
+  window.avviaCheckout = async function() {
+    const email = document.getElementById('email-input').value.trim();
+    if (!email || !email.includes('@')) {
+      mostraToast('⚠️ Inserisci una email valida');
+      document.getElementById('email-input').focus();
+      return;
+    }
+    if (carrello.size === 0) return;
+
+    const btn = document.getElementById('btn-checkout');
+    btn.disabled = true;
+    btn.textContent = '⏳ Preparazione pagamento...';
+
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/crea-checkout-foto`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`
+        },
+        body: JSON.stringify({
+          foto_ids: [...carrello],
+          email: email,
+          success_url: `${location.origin}${location.pathname}?success=1&email=${encodeURIComponent(email)}`,
+          cancel_url: `${location.origin}${location.pathname}`
+        })
+      });
+
+      const data = await res.json();
+      if (data.url) {
+        location.href = data.url;
+      } else {
+        throw new Error(data.error || 'Errore');
+      }
+    } catch (e) {
+      mostraToast('❌ Errore nel pagamento. Riprova.');
+      btn.disabled = false;
+      btn.textContent = '🔒 Paga con carta';
+    }
+  };
+
+  // ---- LIGHTBOX ----
+  window.apriLightbox = function(e, id) {
+    e.stopPropagation();
+    lightboxFotoId = id;
+    const f = foto.find(x => x.id === id);
+    if (!f || !f.anteprima_url) return;
+    document.getElementById('lightbox-img').src = f.anteprima_url;
+    const btnAcq = document.getElementById('lightbox-acquista');
+    if (carrello.has(id)) {
+      btnAcq.textContent = '✓ Nel carrello';
+      btnAcq.classList.remove('oro');
+    } else {
+      btnAcq.textContent = '+ Aggiungi al carrello';
+      btnAcq.classList.add('oro');
+    }
+    document.getElementById('lightbox').classList.add('aperto');
+  };
+
+  window.chiudiLightbox = function(e) {
+    if (e && e.target !== document.getElementById('lightbox') && e.target !== document.querySelector('.lightbox-close')) return;
+    document.getElementById('lightbox').classList.remove('aperto');
+    lightboxFotoId = null;
+  };
+
+  window.acquistaLightbox = function() {
+    if (!lightboxFotoId) return;
+    toggleFoto(lightboxFotoId);
+    document.getElementById('lightbox').classList.remove('aperto');
+    lightboxFotoId = null;
+  };
+
+  // ---- SUCCESSO ----
+  function mostraPaginaSuccesso(email) {
+    document.getElementById('hero-section').style.display = 'none';
+    document.getElementById('toolbar-section').style.display = 'none';
+    document.getElementById('griglia').style.display = 'none';
+    document.getElementById('stato-msg').style.display = 'none';
+    const ps = document.getElementById('pagina-successo');
+    ps.classList.add('visibile');
+    if (email) {
+      document.getElementById('email-successo').textContent = email;
+    }
+    history.replaceState({}, '', location.pathname);
+  }
+
+  // ---- TOAST ----
+  function mostraToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('visibile');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('visibile'), 2500);
+  }
+
+  // ---- EMAIL INPUT → abilita btn ----
+  document.getElementById('email-input').addEventListener('input', () => {
+    const email = document.getElementById('email-input').value.trim();
+    const valida = email.includes('@') && carrello.size > 0;
+    document.getElementById('btn-checkout').disabled = !valida;
+  });
+
+  init();
+</script>
+</body>
+</html>
