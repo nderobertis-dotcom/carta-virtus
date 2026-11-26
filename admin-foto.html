@@ -221,13 +221,26 @@
         `${SUPABASE_URL}/rest/v1/acquisti_foto?select=*&order=created_at.desc`,
         { headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` } }
       );
-      const text = await res.text();
-      console.log('Status:', res.status, 'Body:', text);
       if (!res.ok) {
+        const text = await res.text();
         document.getElementById('table-body').innerHTML = `<div class="empty">Errore ${res.status}: ${text}</div>`;
         return;
       }
-      const data = JSON.parse(text);
+      const data = await res.json();
+
+      // Carica i nomi di tutte le foto referenziate
+      const allIds = [...new Set(data.flatMap(r => r.foto_ids || []))];
+      let fotoMap = {};
+      if (allIds.length) {
+        const fotoRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/foto_galleria?id=in.(${allIds.join(',')})&select=id,nome_file`,
+          { headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` } }
+        );
+        if (fotoRes.ok) {
+          const fotoData = await fotoRes.json();
+          fotoData.forEach(f => { fotoMap[f.id] = f.nome_file; });
+        }
+      }
 
       const completati = data.filter(r => r.stato === 'completato');
       const pending = data.filter(r => r.stato === 'pending');
@@ -253,10 +266,14 @@
         const badge = r.stato === 'completato'
           ? '<span class="badge badge-completato">✓ Completato</span>'
           : '<span class="badge badge-pending">⏳ Pending</span>';
+        const nomiFile = (r.foto_ids || [])
+          .map(id => fotoMap[id] || id)
+          .map(n => `<span style="display:block;font-size:.78rem;color:var(--muted)">${n}</span>`)
+          .join('');
         return `<tr>
           <td>${data_ora}</td>
           <td>${r.email_acquirente || '—'}</td>
-          <td style="font-weight:600">${nFoto} foto</td>
+          <td style="font-weight:600">${nFoto} foto${nomiFile}</td>
           <td style="font-weight:600">€ ${importo}</td>
           <td>${badge}</td>
         </tr>`;
