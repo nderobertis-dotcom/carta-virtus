@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Foto — Virtus Molfetta</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blu: #003893;
+    --blu-dark: #002570;
+    --arancio: #f57c00;
+    --bg: #f0f2f7;
+    --card: #fff;
+    --text: #1a1a2e;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --green: #10b981;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1117;
+      --card: #1a1d2e;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --border: #2d3148;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1117;
+    --card: #1a1d2e;
+    --text: #e5e7eb;
+    --muted: #9ca3af;
+    --border: #2d3148;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Barlow', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* LOGIN */
+  #login-screen {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 24px;
+  }
+  .login-box {
+    background: var(--card); border-radius: 16px; padding: 40px;
+    width: 100%; max-width: 380px;
+    box-shadow: 0 4px 24px rgba(0,0,0,.12);
+    text-align: center;
+  }
+  .login-logo { font-family: 'Barlow Condensed', sans-serif; font-size: 1.6rem; font-weight: 700; color: var(--blu); margin-bottom: 4px; }
+  .login-sub { color: var(--muted); font-size: .9rem; margin-bottom: 28px; }
+  .login-box input {
+    width: 100%; padding: 12px 16px; border: 2px solid var(--border);
+    border-radius: 10px; font-size: 1rem; font-family: inherit;
+    background: var(--bg); color: var(--text); margin-bottom: 12px;
+    transition: border-color .2s;
+  }
+  .login-box input:focus { outline: none; border-color: var(--blu); }
+  .login-box button {
+    width: 100%; padding: 13px; background: var(--blu); color: #fff;
+    border: none; border-radius: 10px; font-size: 1rem; font-weight: 600;
+    font-family: inherit; cursor: pointer; transition: background .2s;
+  }
+  .login-box button:hover { background: var(--blu-dark); }
+  .login-err { color: var(--red); font-size: .85rem; margin-top: 10px; }
+
+  /* HEADER */
+  header {
+    background: var(--blu); color: #fff;
+    padding: 16px 24px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .header-title { font-family: 'Barlow Condensed', sans-serif; font-size: 1.3rem; font-weight: 700; }
+  .header-sub { font-size: .8rem; opacity: .7; }
+  .btn-logout {
+    background: rgba(255,255,255,.15); color: #fff; border: none;
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: .85rem;
+    font-family: inherit; transition: background .2s;
+  }
+  .btn-logout:hover { background: rgba(255,255,255,.25); }
+
+  /* MAIN */
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+
+  /* KPI */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .kpi {
+    background: var(--card); border-radius: 14px; padding: 20px 24px;
+    border: 1px solid var(--border);
+  }
+  .kpi-label { font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 8px; }
+  .kpi-value { font-family: 'Barlow Condensed', sans-serif; font-size: 2rem; font-weight: 700; color: var(--blu); }
+  .kpi-value.green { color: var(--green); }
+  .kpi-value.orange { color: var(--arancio); }
+
+  /* TABLE */
+  .table-wrap { background: var(--card); border-radius: 14px; border: 1px solid var(--border); overflow: hidden; }
+  .table-head { padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .table-head h2 { font-size: 1.05rem; font-weight: 600; }
+  .btn-refresh {
+    background: var(--blu); color: #fff; border: none; padding: 8px 16px;
+    border-radius: 8px; cursor: pointer; font-family: inherit; font-size: .85rem;
+    font-weight: 600; transition: background .2s;
+  }
+  .btn-refresh:hover { background: var(--blu-dark); }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 12px 16px; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border-bottom: 1px solid var(--border); }
+  td { padding: 14px 16px; font-size: .9rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(0,56,147,.03); }
+
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: .75rem; font-weight: 600;
+  }
+  .badge-completato { background: #d1fae5; color: #065f46; }
+  .badge-pending { background: #fef3c7; color: #92400e; }
+
+  .empty { text-align: center; padding: 48px; color: var(--muted); }
+  .loading { text-align: center; padding: 48px; color: var(--muted); }
+
+  #dashboard { display: none; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">🏀 Virtus Molfetta</div>
+    <div class="login-sub">Admin Galleria Fotografica</div>
+    <input type="password" id="pwd-input" placeholder="Password admin" autocomplete="current-password">
+    <button onclick="login()">Accedi</button>
+    <div class="login-err" id="login-err"></div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <header>
+    <div>
+      <div class="header-title">📸 Admin Galleria Foto</div>
+      <div class="header-sub">Virtus Molfetta — vendite in tempo reale</div>
+    </div>
+    <button class="btn-logout" onclick="logout()">Esci</button>
+  </header>
+
+  <main>
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Vendite completate</div>
+        <div class="kpi-value green" id="kpi-completate">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Foto vendute</div>
+        <div class="kpi-value" id="kpi-foto">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Incasso totale</div>
+        <div class="kpi-value orange" id="kpi-incasso">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">In attesa</div>
+        <div class="kpi-value" id="kpi-pending">—</div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <div class="table-head">
+        <h2>Ordini</h2>
+        <button class="btn-refresh" onclick="caricaDati()">↻ Aggiorna</button>
+      </div>
+      <div id="table-body">
+        <div class="loading">Caricamento...</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://brwkwlyxkptzmkzkvava.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJyd2t3bHl4a3B0em1remt2YXZhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg1MzE3NTAsImV4cCI6MjA5NDEwNzc1MH0.example';
+  const ADMIN_PWD = 'virtus2024admin';
+
+  // Sostituisci con la anon key reale
+  const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJyd2t3bHl4a3B0em1remt2YXZhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg1MzE3NTAsImV4cCI6MjA5NDEwNzc1MH0.6QGbYmIMhvhIVCKVpJLiMRZGPOhUXlwCLDYp-NiqCeo';
+  // Anon key Supabase virtus-loyalty
+
+  function login() {
+    const pwd = document.getElementById('pwd-input').value;
+    if (pwd === ADMIN_PWD) {
+      try { sessionStorage.setItem('virtus_admin', '1'); } catch(e) {}
+      mostraDashboard();
+    } else {
+      document.getElementById('login-err').textContent = 'Password errata';
+    }
+  }
+
+  function logout() {
+    try { sessionStorage.removeItem('virtus_admin'); } catch(e) {}
+    document.getElementById('dashboard').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('pwd-input').value = '';
+  }
+
+  function mostraDashboard() {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+    caricaDati();
+  }
+
+  document.getElementById('pwd-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') login();
+  });
+
+  async function caricaDati() {
+    document.getElementById('table-body').innerHTML = '<div class="loading">Caricamento...</div>';
+    try {
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/acquisti_foto?select=*&order=created_at.desc`,
+        { headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` } }
+      );
+      const data = await res.json();
+
+      const completati = data.filter(r => r.stato === 'completato');
+      const pending = data.filter(r => r.stato === 'pending');
+      const totFoto = completati.reduce((s, r) => s + (r.foto_ids?.length || 0), 0);
+      const incasso = completati.reduce((s, r) => s + parseFloat(r.importo_totale || 0), 0);
+
+      document.getElementById('kpi-completate').textContent = completati.length;
+      document.getElementById('kpi-foto').textContent = totFoto;
+      document.getElementById('kpi-incasso').textContent = `€ ${incasso.toFixed(2)}`;
+      document.getElementById('kpi-pending').textContent = pending.length;
+
+      if (!data.length) {
+        document.getElementById('table-body').innerHTML = '<div class="empty">Nessun ordine ancora.</div>';
+        return;
+      }
+
+      const rows = data.map(r => {
+        const data_ora = r.created_at
+          ? new Date(r.created_at).toLocaleString('it-IT', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})
+          : '—';
+        const nFoto = r.foto_ids?.length || 0;
+        const importo = parseFloat(r.importo_totale || 0).toFixed(2);
+        const badge = r.stato === 'completato'
+          ? '<span class="badge badge-completato">✓ Completato</span>'
+          : '<span class="badge badge-pending">⏳ Pending</span>';
+        return `<tr>
+          <td>${data_ora}</td>
+          <td>${r.email_acquirente || '—'}</td>
+          <td style="font-weight:600">${nFoto} foto</td>
+          <td style="font-weight:600">€ ${importo}</td>
+          <td>${badge}</td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('table-body').innerHTML = `
+        <table>
+          <thead><tr>
+            <th>Data</th>
+            <th>Email</th>
+            <th>Foto</th>
+            <th>Importo</th>
+            <th>Stato</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    } catch(e) {
+      document.getElementById('table-body').innerHTML = '<div class="empty">Errore nel caricamento dati.</div>';
+    }
+  }
+
+  // Auto-login se sessione attiva
+  try {
+    if (sessionStorage.getItem('virtus_admin') === '1') mostraDashboard();
+  } catch(e) {}
+</script>
+</body>
+</html>
