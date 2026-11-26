@@ -222,7 +222,13 @@
         `${SUPABASE_URL}/rest/v1/acquisti_foto?select=*&order=created_at.desc`,
         { headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` } }
       );
-      const data = await res.json();
+      const text = await res.text();
+      console.log('Status:', res.status, 'Body:', text);
+      if (!res.ok) {
+        document.getElementById('table-body').innerHTML = `<div class="empty">Errore ${res.status}: ${text}</div>`;
+        return;
+      }
+      const data = JSON.parse(text);
 
       const completati = data.filter(r => r.stato === 'completato');
       const pending = data.filter(r => r.stato === 'pending');
