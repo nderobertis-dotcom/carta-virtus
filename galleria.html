@@ -342,6 +342,17 @@
       flex-shrink: 0;
     }
     .rimuovi-btn:hover { color: #dc2626; background: rgba(220,38,38,.08); }
+    .qty-ctrl {
+      display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .qty-btn {
+      width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--bordo);
+      background: var(--card); color: var(--testo); font-size: 1rem; line-height: 1;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: background .15s, border-color .15s;
+    }
+    .qty-btn:hover { background: var(--blu); color: #fff; border-color: var(--blu); }
+    .qty-num { font-weight: 700; font-size: .9rem; min-width: 18px; text-align: center; }
 
     .carrello-vuoto {
       text-align: center;
@@ -525,9 +536,9 @@
 <!-- HERO -->
 <div class="hero" id="hero-section">
   <h1>📸 Le foto della partita</h1>
-  <p>Scegli le tue foto preferite, acquistale e ricevile ad alta risoluzione via email — senza watermark.</p>
+  <p>Scegli le tue foto preferite e acquistale in formato digitale o stampa.</p>
   <div class="info-strip">
-    <span>2,00€</span> per foto · Download immediato via email · Alta risoluzione
+    <span>da € 1,50</span> per foto · Digitale o stampa · Ritiro al palazzetto
   </div>
 </div>
 
@@ -666,8 +677,8 @@
       ...opts
     }).then(r => r.json());
 
-  let foto = [];          // tutte le foto
-  let carrello = new Set(); // id foto selezionate
+  let foto = [];            // tutte le foto
+  let carrello = new Map(); // id foto → quantità
   let lightboxFotoId = null;
 
   // ---- TIPO ORDINE ----
@@ -733,7 +744,7 @@
     if (carrello.has(id)) {
       carrello.delete(id);
     } else {
-      carrello.add(id);
+      carrello.set(id, 1);
       mostraToast('✓ Foto aggiunta al carrello');
     }
     aggiornaCard(id);
@@ -751,23 +762,30 @@
     if (tutteSelezionate) {
       carrello.clear();
     } else {
-      foto.forEach(f => carrello.add(f.id));
+      foto.forEach(f => { if (!carrello.has(f.id)) carrello.set(f.id, 1); });
     }
     renderGriglia();
     aggiornaContatori();
   };
 
+  function nFotoTotali() {
+    let tot = 0;
+    carrello.forEach(q => tot += q);
+    return tot;
+  }
+
   function aggiornaContatori() {
-    const n = carrello.size;
+    const n = carrello.size;        // foto distinte
+    const tot = nFotoTotali();      // pezzi totali
     document.getElementById('n-sel').textContent = n;
-    document.getElementById('badge-count').textContent = n;
-    document.getElementById('btn-checkout').disabled = n === 0;
+    document.getElementById('badge-count').textContent = tot;
+    document.getElementById('btn-checkout').disabled = tot === 0;
     aggiornaCarrello();
   }
 
   // ---- CARRELLO ----
   function aggiornaCarrello() {
-    const n = carrello.size;
+    const n = nFotoTotali();
     const totale = n * getPrezzoUnitario();
     document.getElementById('n-foto-carrello').textContent = n;
     document.getElementById('totale-carrello').textContent =
@@ -780,23 +798,44 @@
     }
 
     const fotoSel = foto.filter(f => carrello.has(f.id));
-    lista.innerHTML = fotoSel.map((f, i) => `
+    lista.innerHTML = fotoSel.map(f => {
+      const idx = foto.indexOf(f) + 1;
+      const qty = carrello.get(f.id) || 1;
+      const prezzo = getPrezzoUnitario();
+      const subtot = (prezzo * qty).toFixed(2).replace('.', ',');
+      return `
       <div class="item-carrello">
         ${f.anteprima_url
           ? `<img src="${f.anteprima_url}" alt="Foto">`
           : `<div style="width:56px;height:42px;background:var(--bordo);border-radius:6px;"></div>`}
         <div class="item-info">
-          <div class="nome">Foto ${String(foto.indexOf(f)+1).padStart(2,'0')}</div>
-          <div class="prezzo">€ ${Number(f.prezzo).toFixed(2).replace('.',',')}</div>
+          <div class="nome">Foto ${String(idx).padStart(2,'0')}</div>
+          <div class="prezzo">€ ${prezzo.toFixed(2).replace('.', ',')} × ${qty} = € ${subtot}</div>
+        </div>
+        <div class="qty-ctrl">
+          <button class="qty-btn" onclick="cambiaQty('${f.id}', -1)">−</button>
+          <span class="qty-num">${qty}</span>
+          <button class="qty-btn" onclick="cambiaQty('${f.id}', +1)">+</button>
         </div>
         <button class="rimuovi-btn" onclick="rimuoviFoto('${f.id}')">×</button>
-      </div>
-    `).join('');
+      </div>`;
+    }).join('');
   }
 
   window.rimuoviFoto = function(id) {
     carrello.delete(id);
     aggiornaCard(id);
+    aggiornaContatori();
+  };
+
+  window.cambiaQty = function(id, delta) {
+    const qty = (carrello.get(id) || 1) + delta;
+    if (qty <= 0) {
+      carrello.delete(id);
+      aggiornaCard(id);
+    } else {
+      carrello.set(id, qty);
+    }
     aggiornaContatori();
   };
 
@@ -833,7 +872,8 @@
           Authorization: `Bearer ${SUPABASE_KEY}`
         },
         body: JSON.stringify({
-          foto_ids: [...carrello],
+          foto_ids: [...carrello.keys()],
+          righe: [...carrello.entries()].map(([id, qty]) => ({ id, qty })),
           email: email,
           nome: document.getElementById('nome-input').value.trim(),
           tipo_ordine: getTipoOrdine(),
