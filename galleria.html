@@ -459,26 +459,6 @@
     .lightbox-btn:hover { background: var(--blu-scuro); }
     .lightbox-btn.oro { background: var(--oro); color: #1a1f2e; }
     .lightbox-btn.oro:hover { background: var(--oro-hover); }
-    .lightbox-nav {
-      position: absolute;
-      top: 50%; transform: translateY(-50%);
-      background: rgba(255,255,255,.15);
-      border: none; color: #fff;
-      border-radius: 50%; width: 48px; height: 48px;
-      font-size: 1.8rem; cursor: pointer; line-height: 1;
-      display: flex; align-items: center; justify-content: center;
-      transition: background .2s;
-      z-index: 10;
-    }
-    .lightbox-nav:hover { background: rgba(255,255,255,.3); }
-    .lightbox-prev { left: 16px; }
-    .lightbox-next { right: 16px; }
-    .lightbox-info { display: flex; gap: 10px; align-items: center; }
-    @media (max-width: 600px) {
-      .lightbox-nav { width: 36px; height: 36px; font-size: 1.3rem; }
-      .lightbox-prev { left: 8px; }
-      .lightbox-next { right: 8px; }
-    }
 
     /* TOAST */
     .toast {
@@ -606,8 +586,34 @@
       <span class="totale" id="totale-carrello">€ 0,00</span>
     </div>
     <div class="form-email">
-      <label for="email-input">📧 La tua email (per ricevere i link)</label>
+      <label for="nome-input">👤 Il tuo nome (per il ritiro stampe)</label>
+      <input type="text" id="nome-input" placeholder="Nome e Cognome" autocomplete="name">
+    </div>
+    <div class="form-email">
+      <label for="email-input" id="lbl-email">📧 La tua email (per ricevere i link)</label>
       <input type="email" id="email-input" placeholder="nome@esempio.it" autocomplete="email">
+    </div>
+    <div style="margin-bottom:10px">
+      <div style="font-size:.8rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Formato</div>
+      <label class="tipo-ordine-opt" style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:2px solid var(--blu);border-radius:8px;cursor:pointer;margin-bottom:5px">
+        <input type="radio" name="tipo_ordine" value="digitale" checked style="accent-color:var(--blu)">
+        <span style="flex:1">📥 Digitale (download)</span><span style="font-weight:700;color:var(--blu)">€ 1,50</span>
+      </label>
+      <label class="tipo-ordine-opt" style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:2px solid var(--bordo);border-radius:8px;cursor:pointer;margin-bottom:5px">
+        <input type="radio" name="tipo_ordine" value="stampa_10x15_normale" style="accent-color:var(--blu)">
+        <span style="flex:1">🖨️ Stampa 10×15 normale</span><span style="font-weight:700;color:var(--blu)">€ 2,00</span>
+      </label>
+      <label class="tipo-ordine-opt" style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:2px solid var(--bordo);border-radius:8px;cursor:pointer;margin-bottom:5px">
+        <input type="radio" name="tipo_ordine" value="stampa_10x15_polaroid" style="accent-color:var(--blu)">
+        <span style="flex:1">🖨️ Stampa 10×15 Polaroid</span><span style="font-weight:700;color:var(--blu)">€ 2,00</span>
+      </label>
+      <label class="tipo-ordine-opt" style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:2px solid var(--bordo);border-radius:8px;cursor:pointer">
+        <input type="radio" name="tipo_ordine" value="stampa_13x19_normale" style="accent-color:var(--blu)">
+        <span style="flex:1">🖨️ Stampa 13×19 normale</span><span style="font-weight:700;color:var(--blu)">€ 3,00</span>
+      </label>
+      <div id="nota-stampa" style="display:none;margin-top:8px;padding:10px 12px;background:#e8f4fd;border-radius:8px;font-size:.82rem;color:#003893">
+        📦 La stampa verrà consegnata alla prossima partita casalinga. Riceverai una email di conferma.
+      </div>
     </div>
     <button class="btn-checkout" id="btn-checkout" onclick="avviaCheckout()" disabled>
       🔒 Paga con carta
@@ -621,13 +627,10 @@
 <!-- LIGHTBOX -->
 <div class="lightbox" id="lightbox" onclick="chiudiLightbox(event)">
   <button class="lightbox-close" onclick="chiudiLightbox()">×</button>
-  <button class="lightbox-nav lightbox-prev" onclick="navLightbox(-1)">‹</button>
   <img id="lightbox-img" src="" alt="">
-  <button class="lightbox-nav lightbox-next" onclick="navLightbox(1)">›</button>
   <div class="lightbox-info">
-    <span id="lightbox-counter" style="color:rgba(255,255,255,.6);font-size:.85rem;align-self:center"></span>
     <button class="lightbox-btn oro" id="lightbox-acquista" onclick="acquistaLightbox()">
-      🛒 Aggiungi al carrello — € 2,00
+      🛒 Aggiungi al carrello — € <span id="lightbox-prezzo">1,50</span>
     </button>
   </div>
 </div>
@@ -638,7 +641,19 @@
 <script type="module">
   const SUPABASE_URL  = 'https://brwkwlyxkptzmkzkvava.supabase.co';
   const SUPABASE_KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJyd2t3bHl4a3B0em1remt2YXZhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg1MzE3NTAsImV4cCI6MjA5NDEwNzc1MH0.uurMQj0b4X_C0ouyXkpoZ9XiCIsqUwEArSf1sNPctxI';
-  const PREZZO_UNITARIO = 2.00;
+
+  const PREZZI = {
+    digitale: 1.50,
+    stampa_10x15_normale: 2.00,
+    stampa_10x15_polaroid: 2.00,
+    stampa_13x19_normale: 3.00,
+  };
+  function getTipoOrdine() {
+    return document.querySelector('input[name="tipo_ordine"]:checked')?.value ?? 'digitale';
+  }
+  function getPrezzoUnitario() {
+    return PREZZI[getTipoOrdine()] ?? 1.50;
+  }
 
   const sb = (path, opts = {}) =>
     fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
@@ -654,6 +669,21 @@
   let foto = [];          // tutte le foto
   let carrello = new Set(); // id foto selezionate
   let lightboxFotoId = null;
+
+  // ---- TIPO ORDINE ----
+  document.querySelectorAll('input[name="tipo_ordine"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      const isStampa = getTipoOrdine() !== 'digitale';
+      document.getElementById('nota-stampa').style.display = isStampa ? 'block' : 'none';
+      document.getElementById('lbl-email').textContent = isStampa
+        ? '📧 La tua email (per conferma ordine)' : '📧 La tua email (per ricevere i link)';
+      aggiornaCarrello();
+      aggiornaLightboxBtn();
+      document.querySelectorAll('.tipo-ordine-opt').forEach(l => {
+        l.style.borderColor = l.querySelector('input').checked ? 'var(--blu)' : 'var(--bordo)';
+      });
+    });
+  });
 
   // ---- INIT ----
   async function init() {
@@ -682,14 +712,14 @@
     g.innerHTML = foto.map((f, i) => `
       <div class="foto-card ${carrello.has(f.id) ? 'selezionata' : ''}"
            id="card-${f.id}"
-           onclick="apriLightbox(event, '${f.id}')">
+           onclick="toggleFoto('${f.id}')"
+           ondblclick="apriLightbox(event, '${f.id}')">
         <span class="foto-num">${String(i+1).padStart(2,'0')}</span>
         ${f.anteprima_url
           ? `<img class="foto-thumb" src="${f.anteprima_url}" alt="Foto ${i+1}" loading="lazy">`
           : `<div class="foto-thumb-placeholder"></div>`}
         <div class="foto-overlay">
           <span class="foto-prezzo">€ ${Number(f.prezzo).toFixed(2).replace('.',',')}</span>
-          <span style="margin-left:auto;font-size:.75rem;color:rgba(255,255,255,.8)">🔍 Vedi intera</span>
         </div>
         <div class="check-icon">
           <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
@@ -738,7 +768,7 @@
   // ---- CARRELLO ----
   function aggiornaCarrello() {
     const n = carrello.size;
-    const totale = n * PREZZO_UNITARIO;
+    const totale = n * getPrezzoUnitario();
     document.getElementById('n-foto-carrello').textContent = n;
     document.getElementById('totale-carrello').textContent =
       '€ ' + totale.toFixed(2).replace('.', ',');
@@ -805,6 +835,8 @@
         body: JSON.stringify({
           foto_ids: [...carrello],
           email: email,
+          nome: document.getElementById('nome-input').value.trim(),
+          tipo_ordine: getTipoOrdine(),
           success_url: `${location.origin}${location.pathname}?success=1&email=${encodeURIComponent(email)}`,
           cancel_url: `${location.origin}${location.pathname}`
         })
@@ -824,28 +856,28 @@
   };
 
   // ---- LIGHTBOX ----
+  function aggiornaLightboxBtn() {
+    const btnAcq = document.getElementById('lightbox-acquista');
+    if (!btnAcq) return;
+    if (carrello.has(lightboxFotoId)) {
+      btnAcq.innerHTML = '✓ Nel carrello — Rimuovi';
+      btnAcq.classList.remove('oro');
+    } else {
+      const prezzoStr = getPrezzoUnitario().toFixed(2).replace('.', ',');
+      btnAcq.innerHTML = `🛒 Aggiungi al carrello — € <span id="lightbox-prezzo">${prezzoStr}</span>`;
+      btnAcq.classList.add('oro');
+    }
+  }
+
   window.apriLightbox = function(e, id) {
+    e.stopPropagation();
     lightboxFotoId = id;
     const f = foto.find(x => x.id === id);
     if (!f || !f.anteprima_url) return;
     document.getElementById('lightbox-img').src = f.anteprima_url;
-    const idx = foto.findIndex(x => x.id === id);
-    document.getElementById('lightbox-counter').textContent = `${idx+1} / ${foto.length}`;
     aggiornaLightboxBtn();
     document.getElementById('lightbox').classList.add('aperto');
   };
-
-  function aggiornaLightboxBtn() {
-    const inCarrello = carrello.has(lightboxFotoId);
-    const btnAcq = document.getElementById('lightbox-acquista');
-    if (inCarrello) {
-      btnAcq.textContent = '✓ Nel carrello — Rimuovi';
-      btnAcq.classList.remove('oro');
-    } else {
-      btnAcq.textContent = '🛒 Aggiungi al carrello — € 2,00';
-      btnAcq.classList.add('oro');
-    }
-  }
 
   window.chiudiLightbox = function(e) {
     if (e && e.target !== document.getElementById('lightbox') && e.target !== document.querySelector('.lightbox-close')) return;
@@ -856,26 +888,9 @@
   window.acquistaLightbox = function() {
     if (!lightboxFotoId) return;
     toggleFoto(lightboxFotoId);
-    aggiornaLightboxBtn();
+    document.getElementById('lightbox').classList.remove('aperto');
+    lightboxFotoId = null;
   };
-
-  window.navLightbox = function(dir) {
-    const idx = foto.findIndex(f => f.id === lightboxFotoId);
-    if (idx === -1) return;
-    const nuovoIdx = (idx + dir + foto.length) % foto.length;
-    lightboxFotoId = foto[nuovoIdx].id;
-    document.getElementById('lightbox-img').src = foto[nuovoIdx].anteprima_url || '';
-    document.getElementById('lightbox-counter').textContent = `${nuovoIdx+1} / ${foto.length}`;
-    aggiornaLightboxBtn();
-  };
-
-  // Navigazione con tasti freccia
-  document.addEventListener('keydown', e => {
-    if (!document.getElementById('lightbox').classList.contains('aperto')) return;
-    if (e.key === 'ArrowRight') navLightbox(1);
-    if (e.key === 'ArrowLeft') navLightbox(-1);
-    if (e.key === 'Escape') { document.getElementById('lightbox').classList.remove('aperto'); lightboxFotoId = null; }
-  });
 
   // ---- SUCCESSO ----
   function mostraPaginaSuccesso(email) {

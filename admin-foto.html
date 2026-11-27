@@ -117,6 +117,17 @@
   }
   .badge-completato { background: #d1fae5; color: #065f46; }
   .badge-pending { background: #fef3c7; color: #92400e; }
+  .badge-in-lavorazione { background: #fef3c7; color: #92400e; }
+  .badge-pronta { background: #dbeafe; color: #1e40af; }
+  .badge-consegnata { background: #d1fae5; color: #065f46; }
+
+  .btn-stato {
+    padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border);
+    cursor: pointer; font-family: inherit; font-size: .78rem; font-weight: 600;
+    background: var(--card); color: var(--text); transition: all .15s;
+  }
+  .btn-stato:hover { background: var(--blu); color: #fff; border-color: var(--blu); }
+  .btn-stato:disabled { opacity: .4; cursor: not-allowed; }
 
   .empty { text-align: center; padding: 48px; color: var(--muted); }
   .loading { text-align: center; padding: 48px; color: var(--muted); }
@@ -162,8 +173,12 @@
         <div class="kpi-value orange" id="kpi-incasso">—</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">In attesa</div>
+        <div class="kpi-label">In attesa pagamento</div>
         <div class="kpi-value" id="kpi-pending">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Stampe in lavorazione</div>
+        <div class="kpi-value orange" id="kpi-stampe-lav">—</div>
       </div>
     </div>
 
@@ -176,9 +191,19 @@
       </div>
     </div>
 
+    <div class="table-wrap" style="margin-bottom:20px">
+      <div class="table-head">
+        <h2>🖨️ Gestione Stampe</h2>
+        <button class="btn-refresh" onclick="caricaStampe()">↻ Aggiorna</button>
+      </div>
+      <div id="stampe-body">
+        <div class="loading">Caricamento...</div>
+      </div>
+    </div>
+
     <div class="table-wrap">
       <div class="table-head">
-        <h2>Ordini</h2>
+        <h2>📋 Tutti gli ordini</h2>
         <button class="btn-refresh" onclick="caricaDati()">↻ Aggiorna</button>
       </div>
       <div id="table-body">
@@ -217,11 +242,129 @@
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('dashboard').style.display = 'block';
     caricaDati();
+    caricaStampe();
   }
 
   document.getElementById('pwd-input').addEventListener('keydown', e => {
     if (e.key === 'Enter') login();
   });
+
+  // ── STAMPE ────────────────────────────────────────────────────────────────
+  const ETICHETTE_TIPO = {
+    digitale: 'Digitale',
+    stampa_10x15_normale: '10×15 normale',
+    stampa_10x15_polaroid: '10×15 Polaroid',
+    stampa_13x19_normale: '13×19 normale',
+  };
+
+  async function caricaStampe() {
+    document.getElementById('stampe-body').innerHTML = '<div class="loading">Caricamento...</div>';
+    try {
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/acquisti_foto?stato=eq.completato&tipo_ordine=neq.digitale&select=*&order=created_at.desc`,
+        { headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` } }
+      );
+      if (!res.ok) { throw new Error(await res.text()); }
+      const data = await res.json();
+
+      // Conta KPI
+      const inLav = data.filter(r => r.stato_stampa === 'in_lavorazione').length;
+      document.getElementById('kpi-stampe-lav').textContent = inLav;
+
+      if (!data.length) {
+        document.getElementById('stampe-body').innerHTML = '<div class="empty">Nessun ordine di stampa ancora.</div>';
+        return;
+      }
+
+      // Carica nomi foto
+      const allIds = [...new Set(data.flatMap(r => r.foto_ids || []))];
+      let fotoMap = {};
+      if (allIds.length) {
+        const fotoRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/foto_galleria?id=in.(${allIds.join(',')})&select=id,nome_file`,
+          { headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` } }
+        );
+        if (fotoRes.ok) {
+          (await fotoRes.json()).forEach(f => { fotoMap[f.id] = f.nome_file; });
+        }
+      }
+
+      const rows = data.map(r => {
+        const dataOra = r.created_at
+          ? new Date(r.created_at).toLocaleString('it-IT', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})
+          : '—';
+        const nomi = (r.foto_ids || []).map(id => fotoMap[id] || id).join(', ');
+        const tipo = ETICHETTE_TIPO[r.tipo_ordine] || r.tipo_ordine;
+        const importo = parseFloat(r.importo_totale || 0).toFixed(2);
+        const ss = r.stato_stampa || 'in_lavorazione';
+        const badgeClass = {
+          in_lavorazione: 'badge-in-lavorazione',
+          pronta: 'badge-pronta',
+          consegnata: 'badge-consegnata',
+        }[ss] || 'badge-pending';
+        const badgeLabel = {
+          in_lavorazione: '⏳ In lavorazione',
+          pronta: '📦 Pronta',
+          consegnata: '✅ Consegnata',
+        }[ss] || ss;
+
+        const btnProx = ss === 'in_lavorazione'
+          ? `<button class="btn-stato" onclick="aggiornaStato('${r.id}','pronta')">→ Pronta</button>`
+          : ss === 'pronta'
+            ? `<button class="btn-stato" onclick="aggiornaStato('${r.id}','consegnata')">→ Consegnata</button>`
+            : '';
+
+        return `<tr>
+          <td>${dataOra}</td>
+          <td>${r.nome_acquirente || '—'}<br><span style="font-size:.78rem;color:var(--muted)">${r.email_acquirente || ''}</span></td>
+          <td style="font-size:.82rem;color:var(--muted)">${nomi || '—'}</td>
+          <td style="font-weight:600">${tipo}</td>
+          <td style="font-weight:600">€ ${importo}</td>
+          <td><span class="badge ${badgeClass}">${badgeLabel}</span></td>
+          <td>${btnProx}</td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('stampe-body').innerHTML = `
+        <table>
+          <thead><tr>
+            <th>Data</th>
+            <th>Cliente</th>
+            <th>Foto</th>
+            <th>Tipo stampa</th>
+            <th>Importo</th>
+            <th>Stato</th>
+            <th>Azione</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    } catch(e) {
+      document.getElementById('stampe-body').innerHTML = `<div class="empty">Errore: ${e.message}</div>`;
+    }
+  }
+
+  async function aggiornaStato(id, nuovoStato) {
+    // Usa la service key per bypassare RLS e aggiornare lo stato stampa
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/acquisti_foto?id=eq.${id}`,
+      {
+        method: 'PATCH',
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=minimal',
+        },
+        body: JSON.stringify({ stato_stampa: nuovoStato }),
+      }
+    );
+    if (res.ok) {
+      caricaStampe();
+    } else {
+      alert('Errore aggiornamento stato: ' + await res.text());
+    }
+  }
+  // ──────────────────────────────────────────────────────────────────────────
 
   async function caricaDati() {
     document.getElementById('table-body').innerHTML = '<div class="loading">Caricamento...</div>';
@@ -299,10 +442,12 @@
           .map(id => fotoMap[id] || id)
           .map(n => `<span style="display:block;font-size:.78rem;color:var(--muted)">${n}</span>`)
           .join('');
+        const tipo = ETICHETTE_TIPO[r.tipo_ordine] || (r.tipo_ordine || 'digitale');
         return `<tr>
           <td>${data_ora}</td>
-          <td>${r.email_acquirente || '—'}</td>
+          <td>${r.nome_acquirente || '—'}<br><span style="font-size:.78rem;color:var(--muted)">${r.email_acquirente || ''}</span></td>
           <td style="font-weight:600">${nFoto} foto${nomiFile}</td>
+          <td style="font-size:.82rem">${tipo}</td>
           <td style="font-weight:600">€ ${importo}</td>
           <td>${badge}</td>
         </tr>`;
@@ -312,8 +457,9 @@
         <table>
           <thead><tr>
             <th>Data</th>
-            <th>Email</th>
+            <th>Cliente</th>
             <th>Foto</th>
+            <th>Tipo</th>
             <th>Importo</th>
             <th>Stato</th>
           </tr></thead>
